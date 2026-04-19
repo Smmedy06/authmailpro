@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AuthMail Pro — Email Authentication Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --surface: #111520;
+      --surface2: #161c2d;
+      --border: #1e2a45;
+      --accent: #00d4aa;
+      --accent2: #4f8ef7;
+      --red: #ff4757;
+      --orange: #ffa502;
+      --green: #00d4aa;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-display: 'Syne', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ---- HEADER ---- */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10,13,20,0.9);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .logo h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .header-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: rgba(0,212,170,0.1);
+      border: 1px solid rgba(0,212,170,0.3);
+      color: var(--accent);
+      padding: 0.3rem 0.75rem;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* ---- MAIN LAYOUT ---- */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* ---- TABS ---- */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ---- SIMULATOR GRID ---- */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1rem 1.25rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card-body { padding: 1.25rem; }
+
+    /* ---- FORM ELEMENTS ---- */
+    .field { margin-bottom: 1rem; }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,212,170,0.08);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle-label {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .toggle-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 42px;
+      height: 22px;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #1e2a45;
+      border-radius: 22px;
+      transition: background 0.2s;
+    }
+
+    .slider:before {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      left: 3px; bottom: 3px;
+      background: var(--muted);
+      border-radius: 50%;
+      transition: all 0.2s;
+    }
+
+    input:checked + .slider { background: rgba(0,212,170,0.3); }
+    input:checked + .slider:before { transform: translateX(20px); background: var(--accent); }
+
+    /* ---- BUTTON ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1.5rem;
+      border-radius: 8px;
+      border: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #00b899);
+      color: #0a0d14;
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,170,0.3); }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--red), #c0392b);
+      color: white;
+    }
+
+    .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(255,71,87,0.3); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+    /* ---- RESULT PANEL ---- */
+    .result-panel {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-top: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      border: 1px solid var(--border);
+      min-height: 120px;
+      max-height: 350px;
+      overflow-y: auto;
+    }
+
+    .log-line { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.3rem; }
+    .log-time { color: var(--muted); min-width: 75px; }
+    .log-ok { color: var(--green); }
+    .log-fail { color: var(--red); }
+    .log-warn { color: var(--orange); }
+    .log-info { color: var(--accent2); }
+    .log-sep { color: var(--border); margin: 0.5rem 0; }
+
+    /* ---- VERDICT BADGE ---- */
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      margin-top: 1.25rem;
+      border: 1px solid;
+      font-weight: 700;
+    }
+
+    .verdict-pass { background: rgba(0,212,170,0.08); border-color: rgba(0,212,170,0.3); color: var(--green); }
+    .verdict-fail { background: rgba(255,71,87,0.08); border-color: rgba(255,71,87,0.3); color: var(--red); }
+    .verdict-warn { background: rgba(255,165,2,0.08); border-color: rgba(255,165,2,0.3); color: var(--orange); }
+
+    .verdict-icon { font-size: 1.5rem; }
+    .verdict-text { font-size: 0.9rem; }
+    .verdict-sub { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ---- PROTOCOL CARDS ---- */
+    .proto-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
+
+    .proto-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .proto-card:hover { border-color: var(--accent); }
+
+    .proto-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .proto-spf::before { background: linear-gradient(90deg, #4f8ef7, #7c5cfc); }
+    .proto-dkim::before { background: linear-gradient(90deg, var(--accent), #00b899); }
+    .proto-dmarc::before { background: linear-gradient(90deg, var(--orange), var(--red)); }
+
+    .proto-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+      letter-spacing: 1px;
+    }
+
+    .tag-spf { background: rgba(79,142,247,0.15); color: #4f8ef7; }
+    .tag-dkim { background: rgba(0,212,170,0.15); color: var(--accent); }
+    .tag-dmarc { background: rgba(255,71,87,0.15); color: var(--red); }
+
+    .proto-name { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .proto-full { font-size: 0.72rem; color: var(--muted); font-family: var(--font-mono); margin-bottom: 0.75rem; }
+    .proto-desc { font-size: 0.85rem; color: var(--text); line-height: 1.6; }
+
+    /* ---- DNS RECORDS ---- */
+    .dns-record {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .dns-type {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--accent2);
+      margin-bottom: 0.4rem;
+    }
+
+    .dns-value { color: var(--text); word-break: break-all; line-height: 1.6; }
+    .dns-key { color: var(--accent); }
+    .dns-eq { color: var(--muted); }
+    .dns-val { color: #ffa502; }
+
+    /* ---- FLOW DIAGRAM ---- */
+    .flow-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      padding: 1.5rem 0;
+    }
+
+    .flow-node {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+      min-width: 220px;
+      position: relative;
+    }
+
+    .flow-node.sender { border-color: var(--accent2); color: var(--accent2); }
+    .flow-node.server { border-color: var(--orange); color: var(--orange); }
+    .flow-node.dns { border-color: var(--accent); color: var(--accent); }
+    .flow-node.accept { border-color: var(--green); color: var(--green); }
+    .flow-node.reject { border-color: var(--red); color: var(--red); }
+
+    .flow-arrow {
+      width: 2px;
+      height: 28px;
+      background: var(--border);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .flow-arrow::after {
+      content: '▼';
+      color: var(--muted);
+      font-size: 0.6rem;
+      position: absolute;
+      bottom: -2px;
+    }
+
+    .flow-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      position: absolute;
+      left: calc(50% + 16px);
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+    }
+
+    .flow-fork {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+    }
+
+    /* ---- STATS ---- */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .stat-val {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+
+    /* ---- ANIMATIONS ---- */
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .animate-in { animation: slideIn 0.3s ease forwards; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .processing-dot { animation: pulse 1s infinite; color: var(--accent); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .sim-grid, .proto-grid, .stat-row { grid-template-columns: 1fr; }
+    }
+
+    .full-span { grid-column: 1 / -1; }
+
+    .pill-status {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .pill-pass { background: rgba(0,212,170,0.15); color: var(--green); }
+    .pill-fail { background: rgba(255,71,87,0.15); color: var(--red); }
+    .pill-neutral { background: rgba(100,116,139,0.15); color: var(--muted); }
+
+    .check-list { list-style: none; }
+    .check-list li { padding: 0.4rem 0; font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem; }
+    .check-list li::before { content: '→'; color: var(--muted); font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <h1>Auth<span>Mail</span> Pro</h1>
+    </div>
+  </div>
+  <div class="header-badge">EMAIL SECURITY SIMULATOR</div>
+  <div style="font-size:0.8rem;color:var(--muted);font-family:var(--font-mono)">BITF24M052 · Saad Nadeem</div>
+</header>
+
+<div class="container">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('simulator')">🔬 Live Simulator</button>
+    <button class="tab" onclick="switchTab('protocols')">📋 Protocol Explorer</button>
+    <button class="tab" onclick="switchTab('dnsbuilder')">🔧 DNS Record Builder</button>
+    <button class="tab" onclick="switchTab('flowchart')">📊 Auth Flow</button>
+    <button class="tab" onclick="switchTab('about')">ℹ️ About</button>
+  </div>
+
+  <!-- ===== SIMULATOR ===== -->
+  <div id="tab-simulator" class="tab-panel active">
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--accent)" id="stat-total">0</div>
+        <div class="stat-label">EMAILS SIMULATED</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--green)" id="stat-legit">0</div>
+        <div class="stat-label">LEGITIMATE PASSED</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--red)" id="stat-spoofed">0</div>
+        <div class="stat-label">SPOOFED BLOCKED</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--orange)" id="stat-rate">0%</div>
+        <div class="stat-label">DETECTION RATE</div>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <!-- LEFT: Compose Email -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✉️ Compose Email</span>
+          <span class="pill-neutral pill-status" id="compose-status">READY</span>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>From (Envelope Sender)</label>
+            <input type="text" id="from-addr" value="ceo@bigbank.com" placeholder="sender@domain.com"/>
+          </div>
+          <div class="field">
+            <label>From (Header — visible to user)</label>
+            <input type="text" id="from-header" value="ceo@bigbank.com" placeholder="Display name <email>"/>
+          </div>
+          <div class="field">
+            <label>To</label>
+            <input type="text" id="to-addr" value="victim@gmail.com"/>
+          </div>
+          <div class="field">
+            <label>Subject</label>
+            <input type="text" id="subject" value="Urgent: Verify your account now!"/>
+          </div>
+          <div class="field">
+            <label>Message Body</label>
+            <textarea id="body">Dear Customer,
+
+Your account needs immediate verification. Click here: http://bigbank-secure.xyz/verify
+
+Regards,
+Security Team</textarea>
+          </div>
+
+          <!-- Attack scenario toggles -->
+          <div style="margin-top:1rem;">
+            <label>Attack Configuration</label>
+            <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:0.75rem;">
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Spoof Domain</div>
+                  <div class="toggle-sub">Send from unauthorized server</div>
+                </div>
+                <label class="toggle"><input type="checkbox" id="toggle-spoof" checked><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Tamper DKIM Signature</div>
+                  <div class="toggle-sub">Modify body after signing</div>
+                </div>
+                <label class="toggle"><input type="checkbox" id="toggle-dkim-tamper"><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Header/Envelope Mismatch</div>
+                  <div class="toggle-sub">Different From vs envelope</div>
+                </div>
+                <label class="toggle"><input type="checkbox" id="toggle-mismatch"><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runSimulation(false)">▶ Send Legitimate Email</button>
+            <button class="btn btn-danger" onclick="runSimulation(true)">⚠ Send Spoofed Email</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Auth Results -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔍 Authentication Results</span>
+          <span id="overall-badge" class="pill-status pill-neutral">AWAITING</span>
+        </div>
+        <div class="card-body">
+          <!-- Check status indicators -->
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem; margin-bottom:1rem;">
+            <div style="text-align:center; padding:0.75rem; background:var(--bg); border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:1.5rem" id="spf-icon">⬜</div>
+              <div style="font-size:0.75rem; font-weight:700; margin-top:0.3rem; letter-spacing:1px;">SPF</div>
+              <div id="spf-result" class="pill-status pill-neutral" style="display:inline-block;margin-top:0.3rem;">—</div>
+            </div>
+            <div style="text-align:center; padding:0.75rem; background:var(--bg); border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:1.5rem" id="dkim-icon">⬜</div>
+              <div style="font-size:0.75rem; font-weight:700; margin-top:0.3rem; letter-spacing:1px;">DKIM</div>
+              <div id="dkim-result" class="pill-status pill-neutral" style="display:inline-block;margin-top:0.3rem;">—</div>
+            </div>
+            <div style="text-align:center; padding:0.75rem; background:var(--bg); border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:1.5rem" id="dmarc-icon">⬜</div>
+              <div style="font-size:0.75rem; font-weight:700; margin-top:0.3rem; letter-spacing:1px;">DMARC</div>
+              <div id="dmarc-result" class="pill-status pill-neutral" style="display:inline-block;margin-top:0.3rem;">—</div>
+            </div>
+          </div>
+
+          <!-- Log output -->
+          <div class="result-panel" id="log-output">
+            <div style="color:var(--muted); text-align:center; padding:2rem 0; font-family:var(--font-mono); font-size:0.8rem;">
+              Compose an email and click send to begin simulation...
+            </div>
+          </div>
+
+          <!-- Final verdict -->
+          <div id="verdict-box" style="display:none;" class="verdict animate-in"></div>
+        </div>
+      </div>
+
+      <!-- Headers Analysis - full width -->
+      <div class="card full-span" id="headers-card" style="display:none;">
+        <div class="card-header">
+          <span class="card-title">📨 Email Headers Analysis</span>
+        </div>
+        <div class="card-body">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+            <div>
+              <label>Raw Headers (Simulated)</label>
+              <div class="result-panel" id="raw-headers" style="min-height:160px;"></div>
+            </div>
+            <div>
+              <label>Detailed Analysis</label>
+              <div class="result-panel" id="header-analysis" style="min-height:160px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PROTOCOLS ===== -->
+  <div id="tab-protocols" class="tab-panel">
+    <div class="proto-grid">
+      <div class="proto-card proto-spf">
+        <div class="proto-tag tag-spf">SPF</div>
+        <div class="proto-name">Sender Policy Framework</div>
+        <div class="proto-full">RFC 7208 — Authorized IP Verification</div>
+        <div class="proto-desc">
+          SPF allows domain owners to specify which mail servers are authorized to send email on behalf of their domain. A receiving server queries the DNS TXT record of the sender's domain and checks if the sending IP is listed. If not, the email fails SPF and is flagged as potentially spoofed.
+        </div>
+        <div style="margin-top:1rem;">
+          <div class="dns-record">
+            <div class="dns-type">DNS TXT RECORD — EXAMPLE</div>
+            <div class="dns-value">
+              <span class="dns-key">v</span><span class="dns-eq">=</span><span class="dns-val">spf1</span>
+              <span class="dns-key"> ip4</span><span class="dns-eq">:</span><span class="dns-val">203.0.113.5</span>
+              <span class="dns-key"> include</span><span class="dns-eq">:</span><span class="dns-val">_spf.google.com</span>
+              <span class="dns-key"> ~all</span>
+            </div>
+          </div>
+        </div>
+        <ul class="check-list" style="margin-top:0.75rem;">
+          <li>Verifies sending IP against authorized list</li>
+          <li>Prevents envelope spoofing</li>
+          <li>DNS lookup at time of receipt</li>
+          <li>+all, -all, ~all, ?all qualifiers</li>
+        </ul>
+      </div>
+
+      <div class="proto-card proto-dkim">
+        <div class="proto-tag tag-dkim">DKIM</div>
+        <div class="proto-name">DomainKeys Identified Mail</div>
+        <div class="proto-full">RFC 6376 — Cryptographic Signature</div>
+        <div class="proto-desc">
+          DKIM uses public-key cryptography to sign outgoing emails. The sending server signs the email headers and body using a private key. The receiving server retrieves the public key from DNS and verifies the signature. Any tampering with the message invalidates the signature.
+        </div>
+        <div style="margin-top:1rem;">
+          <div class="dns-record">
+            <div class="dns-type">DNS TXT RECORD — PUBLIC KEY</div>
+            <div class="dns-value">
+              <span class="dns-key">v</span><span class="dns-eq">=</span><span class="dns-val">DKIM1</span>;
+              <span class="dns-key"> k</span><span class="dns-eq">=</span><span class="dns-val">rsa</span>;
+              <span class="dns-key"> p</span><span class="dns-eq">=</span><span class="dns-val">MIGfMA0GCSqGSIb3...</span>
+            </div>
+          </div>
+        </div>
+        <ul class="check-list" style="margin-top:0.75rem;">
+          <li>Cryptographic message integrity</li>
+          <li>Proves domain ownership of message</li>
+          <li>Selector-based key rotation</li>
+          <li>Survives email forwarding</li>
+        </ul>
+      </div>
+
+      <div class="proto-card proto-dmarc">
+        <div class="proto-tag tag-dmarc">DMARC</div>
+        <div class="proto-name">Domain-based Message Authentication</div>
+        <div class="proto-full">RFC 7489 — Policy & Reporting</div>
+        <div class="proto-desc">
+          DMARC builds on SPF and DKIM by adding a policy layer. It instructs receiving servers what to do when SPF or DKIM checks fail: none (monitor), quarantine (spam folder), or reject (block entirely). It also enables aggregate reporting so domain owners can see who is sending on their behalf.
+        </div>
+        <div style="margin-top:1rem;">
+          <div class="dns-record">
+            <div class="dns-type">DNS TXT RECORD — POLICY</div>
+            <div class="dns-value">
+              <span class="dns-key">v</span><span class="dns-eq">=</span><span class="dns-val">DMARC1</span>;
+              <span class="dns-key"> p</span><span class="dns-eq">=</span><span class="dns-val">reject</span>;
+              <span class="dns-key"> rua</span><span class="dns-eq">=</span><span class="dns-val">mailto:dmarc@bigbank.com</span>;
+              <span class="dns-key"> pct</span><span class="dns-eq">=</span><span class="dns-val">100</span>
+            </div>
+          </div>
+        </div>
+        <ul class="check-list" style="margin-top:0.75rem;">
+          <li>Policy: none / quarantine / reject</li>
+          <li>Alignment check (SPF + DKIM)</li>
+          <li>Aggregate (rua) and forensic (ruf) reports</li>
+          <li>Percentage-based rollout (pct)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Protocol Comparison</span></div>
+      <div class="card-body">
+        <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);">
+              <th style="text-align:left;padding:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Protocol</th>
+              <th style="text-align:left;padding:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">What it Checks</th>
+              <th style="text-align:left;padding:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Method</th>
+              <th style="text-align:left;padding:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Limitation</th>
+              <th style="text-align:left;padding:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Action on Fail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:0.75rem;"><span class="pill-status" style="background:rgba(79,142,247,0.15);color:#4f8ef7;">SPF</span></td>
+              <td style="padding:0.75rem;">Sending server IP</td>
+              <td style="padding:0.75rem;font-family:var(--font-mono);">DNS TXT Lookup</td>
+              <td style="padding:0.75rem;color:var(--muted);">Breaks on forwarding</td>
+              <td style="padding:0.75rem;">Flag / Reject (depends on policy)</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:0.75rem;"><span class="pill-status tag-dkim">DKIM</span></td>
+              <td style="padding:0.75rem;">Message integrity + origin</td>
+              <td style="padding:0.75rem;font-family:var(--font-mono);">RSA Signature</td>
+              <td style="padding:0.75rem;color:var(--muted);">Doesn't stop replay attacks</td>
+              <td style="padding:0.75rem;">Flag (no built-in action)</td>
+            </tr>
+            <tr>
+              <td style="padding:0.75rem;"><span class="pill-status tag-dmarc">DMARC</span></td>
+              <td style="padding:0.75rem;">Policy alignment</td>
+              <td style="padding:0.75rem;font-family:var(--font-mono);">DNS Policy Record</td>
+              <td style="padding:0.75rem;color:var(--muted);">Requires SPF or DKIM first</td>
+              <td style="padding:0.75rem;">None / Quarantine / Reject</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DNS BUILDER ===== -->
+  <div id="tab-dnsbuilder" class="tab-panel">
+    <div class="sim-grid">
+      <div class="card">
+        <div class="card-header"><span class="card-title">🔧 SPF Record Builder</span></div>
+        <div class="card-body">
+          <div class="field">
+            <label>Domain</label>
+            <input type="text" id="spf-domain" value="bigbank.com"/>
+          </div>
+          <div class="field">
+            <label>Authorized IPs (comma separated)</label>
+            <input type="text" id="spf-ips" value="203.0.113.5, 198.51.100.10"/>
+          </div>
+          <div class="field">
+            <label>Include (third-party senders)</label>
+            <input type="text" id="spf-include" value="_spf.google.com"/>
+          </div>
+          <div class="field">
+            <label>Policy Qualifier</label>
+            <select id="spf-policy">
+              <option value="-all">-all (Hard Fail — reject all others)</option>
+              <option value="~all" selected>~all (Soft Fail — flag others)</option>
+              <option value="?all">?all (Neutral — no recommendation)</option>
+              <option value="+all">+all (Pass all — NOT recommended)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="buildSPF()">Generate SPF Record</button>
+          <div class="dns-record" id="spf-output" style="margin-top:1rem;display:none;">
+            <div class="dns-type">GENERATED DNS TXT RECORD</div>
+            <div class="dns-value" id="spf-output-val"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">🔑 DKIM Key Generator</span></div>
+        <div class="card-body">
+          <div class="field">
+            <label>Domain</label>
+            <input type="text" id="dkim-domain" value="bigbank.com"/>
+          </div>
+          <div class="field">
+            <label>Selector (key name)</label>
+            <input type="text" id="dkim-selector" value="mail2024"/>
+          </div>
+          <div class="field">
+            <label>Key Type</label>
+            <select id="dkim-keytype">
+              <option value="rsa">RSA (2048-bit)</option>
+              <option value="ed25519">Ed25519</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="buildDKIM()">Generate DKIM Records</button>
+          <div id="dkim-output" style="display:none; margin-top:1rem;">
+            <div class="dns-record">
+              <div class="dns-type">DNS TXT RECORD — PUBLIC KEY</div>
+              <div class="dns-value" id="dkim-dns-val"></div>
+            </div>
+            <div class="dns-record" style="margin-top:0.75rem;">
+              <div class="dns-type">MAIL SERVER CONFIG — PRIVATE KEY HEADER</div>
+              <div class="dns-value" id="dkim-priv-val"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card full-span">
+        <div class="card-header"><span class="card-title">🛡️ DMARC Policy Builder</span></div>
+        <div class="card-body" style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+          <div>
+            <div class="field">
+              <label>Domain</label>
+              <input type="text" id="dmarc-domain" value="bigbank.com"/>
+            </div>
+            <div class="field">
+              <label>Policy</label>
+              <select id="dmarc-policy">
+                <option value="none">none — Monitor only</option>
+                <option value="quarantine">quarantine — Move to spam</option>
+                <option value="reject" selected>reject — Block entirely</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Subdomain Policy</label>
+              <select id="dmarc-sp">
+                <option value="none">none</option>
+                <option value="quarantine">quarantine</option>
+                <option value="reject" selected>reject</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Aggregate Report Email (rua)</label>
+              <input type="text" id="dmarc-rua" value="dmarc-reports@bigbank.com"/>
+            </div>
+            <div class="field">
+              <label>Rollout Percentage</label>
+              <input type="number" id="dmarc-pct" value="100" min="1" max="100"/>
+            </div>
+            <button class="btn btn-primary" onclick="buildDMARC()">Generate DMARC Record</button>
+          </div>
+          <div>
+            <div id="dmarc-output" style="display:none;">
+              <label>Generated DMARC Record</label>
+              <div class="dns-record">
+                <div class="dns-type">DNS TXT — _dmarc.domain.com</div>
+                <div class="dns-value" id="dmarc-output-val"></div>
+              </div>
+              <div style="margin-top:1rem; background:var(--bg); border-radius:8px; padding:1rem; border:1px solid var(--border);">
+                <div style="font-size:0.75rem; color:var(--muted); margin-bottom:0.5rem; font-weight:600; letter-spacing:0.5px;">POLICY EXPLANATION</div>
+                <div id="dmarc-explain" style="font-size:0.82rem; line-height:1.7;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FLOW CHART ===== -->
+  <div id="tab-flowchart" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Email Authentication Flow</span></div>
+      <div class="card-body">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem;">
+          <div>
+            <div style="font-size:0.75rem; font-weight:700; color:var(--muted); letter-spacing:0.5px; margin-bottom:1rem;">LEGITIMATE EMAIL PATH</div>
+            <div class="flow-container">
+              <div class="flow-node sender">✉ Sender (bigbank.com mail server)</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node server">📨 Receiving Mail Server</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🔍 DNS Lookup: SPF Record</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node" style="border-color:var(--accent2);color:var(--accent2);">✅ IP in authorized list</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🔑 Verify DKIM Signature</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node" style="border-color:var(--accent2);color:var(--accent2);">✅ Signature valid</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🛡️ Check DMARC Policy</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node" style="border-color:var(--accent2);color:var(--accent2);">✅ Alignment passes</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node accept">📥 DELIVERED TO INBOX</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.75rem; font-weight:700; color:var(--muted); letter-spacing:0.5px; margin-bottom:1rem;">SPOOFED EMAIL PATH</div>
+            <div class="flow-container">
+              <div class="flow-node" style="border-color:var(--red);color:var(--red);">⚠ Attacker (spoofed bigbank.com)</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node server">📨 Receiving Mail Server</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🔍 DNS Lookup: SPF Record</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node" style="border-color:var(--red);color:var(--red);">❌ IP NOT in authorized list</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🔑 Check DKIM Signature</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node" style="border-color:var(--red);color:var(--red);">❌ No valid signature</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node dns">🛡️ DMARC Policy: reject</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node reject">🚫 EMAIL REJECTED / BLOCKED</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ABOUT ===== -->
+  <div id="tab-about" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><span class="card-title">ℹ️ About AuthMail Pro</span></div>
+      <div class="card-body">
+        <div style="max-width:680px;">
+          <h2 style="font-size:1.5rem; font-weight:800; margin-bottom:0.5rem;">AuthMail Pro</h2>
+          <p style="color:var(--muted); font-family:var(--font-mono); font-size:0.8rem; margin-bottom:1.5rem;">Information Security Project · BITF24M052 · Saad Nadeem</p>
+
+          <p style="line-height:1.8; margin-bottom:1rem; font-size:0.9rem;">
+            This tool simulates email authentication using <strong>SPF</strong>, <strong>DKIM</strong>, and <strong>DMARC</strong> protocols to demonstrate how spoofed emails are detected and rejected.
+          </p>
+
+          <div style="margin:1.5rem 0; display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem;">
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.7rem; color:var(--muted); font-weight:700; letter-spacing:0.5px; margin-bottom:0.5rem;">STUDENT</div>
+              <div style="font-weight:700;">Saad Nadeem</div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--accent);">BITF24M052</div>
+            </div>
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.7rem; color:var(--muted); font-weight:700; letter-spacing:0.5px; margin-bottom:0.5rem;">COURSE</div>
+              <div style="font-weight:700;">Information Security</div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--accent);">Final Project</div>
+            </div>
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.7rem; color:var(--muted); font-weight:700; letter-spacing:0.5px; margin-bottom:0.5rem;">TECH STACK</div>
+              <div style="font-weight:700;">HTML / CSS / JS</div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--accent);">No backend required</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:1rem; font-weight:700; margin:1.5rem 0 0.75rem;">Features</h3>
+          <ul class="check-list">
+            <li>Live email authentication simulation (SPF, DKIM, DMARC)</li>
+            <li>Attack scenario toggle — simulate spoofed emails</li>
+            <li>Detailed step-by-step log output</li>
+            <li>DNS Record Builder for all three protocols</li>
+            <li>Protocol Explorer with examples</li>
+            <li>Authentication flow diagram</li>
+            <li>Statistics tracking across simulations</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ======= STATE =======
+let stats = { total: 0, legit: 0, spoofed: 0 };
+
+// ======= TAB SWITCHING =======
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ======= SIMULATION ENGINE =======
+async function runSimulation(isAttack) {
+  const fromAddr = document.getElementById('from-addr').value.trim();
+  const fromHeader = document.getElementById('from-header').value.trim();
+  const toAddr = document.getElementById('to-addr').value.trim();
+  const subject = document.getElementById('subject').value.trim();
+
+  const spoofToggle = document.getElementById('toggle-spoof').checked;
+  const dkimTamper = document.getElementById('toggle-dkim-tamper').checked;
+  const mismatch = document.getElementById('toggle-mismatch').checked;
+
+  // Reset UI
+  resetCheckboxes();
+  document.getElementById('verdict-box').style.display = 'none';
+  document.getElementById('overall-badge').textContent = 'CHECKING...';
+  document.getElementById('overall-badge').className = 'pill-status pill-neutral';
+  document.getElementById('compose-status').textContent = 'PROCESSING';
+  document.getElementById('headers-card').style.display = 'none';
+
+  const log = [];
+  const ts = () => new Date().toLocaleTimeString('en-US', {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  // Determine domain
+  const domain = fromAddr.split('@')[1] || 'bigbank.com';
+  const headerDomain = fromHeader.includes('@') ? fromHeader.split('@')[1].replace('>','') : domain;
+
+  // Simulate sending IP
+  const legitimateIPs = ['203.0.113.5', '198.51.100.10', '192.0.2.1'];
+  const attackerIPs = ['45.77.32.44', '91.108.4.200', '185.220.101.5'];
+  const sendingIP = (isAttack && spoofToggle) ? attackerIPs[Math.floor(Math.random()*3)] : legitimateIPs[0];
+
+  // Build raw headers
+  const msgId = '<' + Math.random().toString(36).substr(2,10) + '@' + domain + '>';
+  const dkimSelector = 'mail2024';
+  const dkimSig = isAttack && dkimTamper ? 'INVALID_SIGNATURE_xyz789' : btoa(domain + dkimSelector + subject).substr(0,44) + '==';
+
+  const rawHeaders = `Received: from mail.${domain} (${sendingIP}) by mx.gmail.com with ESMTP
+Return-Path: <${fromAddr}>
+Received-SPF: ${(isAttack && spoofToggle) ? 'fail' : 'pass'} (domain of ${domain} designates ${sendingIP} as ${(isAttack && spoofToggle) ? 'NOT ' : ''}permitted sender)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=${domain}; s=${dkimSelector};
+  bh=base64hash; b=${dkimSig}
+From: ${fromHeader}
+To: ${toAddr}
+Subject: ${subject}
+Message-ID: ${msgId}
+Date: ${new Date().toUTCString()}
+Authentication-Results: mx.gmail.com;
+  spf=${isAttack && spoofToggle ? 'fail' : 'pass'} smtp.mailfrom=${fromAddr};
+  dkim=${isAttack && dkimTamper ? 'fail' : 'pass'} header.d=${domain};
+  dmarc=${isAttack ? 'fail' : 'pass'} header.from=${domain}`;
+
+  document.getElementById('raw-headers').innerHTML = '<pre style="white-space:pre-wrap;font-size:0.72rem;color:var(--text);">' + rawHeaders + '</pre>';
+
+  // ---- SIMULATE WITH DELAYS ----
+  const logEl = document.getElementById('log-output');
+  logEl.innerHTML = '';
+
+  function addLog(text, type, delay) {
+    return new Promise(r => setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'log-line animate-in';
+      div.innerHTML = `<span class="log-time">[${ts()}]</span><span class="log-${type}">${text}</span>`;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+      r();
+    }, delay));
+  }
+
+  await addLog('▶ Incoming email from ' + fromAddr, 'info', 100);
+  await addLog('  Sending IP: ' + sendingIP, 'info', 250);
+  await addLog('  To: ' + toAddr, 'info', 350);
+  await addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'sep', 500);
+  await addLog('', '', 500);
+
+  // --- SPF CHECK ---
+  await addLog('[SPF] Initiating Sender Policy Framework check...', 'info', 600);
+  await addLog('[SPF] Querying DNS: TXT _spf.' + domain, 'info', 900);
+  await addLog('[SPF] Record found: v=spf1 ip4:203.0.113.5 ip4:198.51.100.10 ~all', 'ok', 1200);
+  await addLog('[SPF] Checking sending IP: ' + sendingIP, 'info', 1500);
+
+  let spfPass = !(isAttack && spoofToggle);
+  if (spfPass) {
+    await addLog('[SPF] ✔ IP ' + sendingIP + ' is AUTHORIZED in SPF record', 'ok', 1800);
+    await addLog('[SPF] Result: PASS', 'ok', 2000);
+    setCheck('spf', true);
+  } else {
+    await addLog('[SPF] ✘ IP ' + sendingIP + ' is NOT in authorized list', 'fail', 1800);
+    await addLog('[SPF] SPF record does not authorize this IP', 'fail', 2000);
+    await addLog('[SPF] Result: FAIL', 'fail', 2200);
+    setCheck('spf', false);
+  }
+
+  await addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'sep', 2400);
+
+  // --- DKIM CHECK ---
+  await addLog('[DKIM] Initiating DomainKeys Identified Mail check...', 'info', 2600);
+  await addLog('[DKIM] Header: DKIM-Signature found (s=' + dkimSelector + ', d=' + domain + ')', 'info', 2900);
+  await addLog('[DKIM] Querying DNS: ' + dkimSelector + '._domainkey.' + domain, 'info', 3200);
+  await addLog('[DKIM] Public key retrieved: v=DKIM1; k=rsa; p=MIGfMA0...', 'ok', 3500);
+  await addLog('[DKIM] Verifying RSA signature...', 'info', 3800);
+
+  let dkimPass = !(isAttack && dkimTamper);
+  if (!isAttack) dkimPass = true;
+
+  if (dkimPass) {
+    await addLog('[DKIM] ✔ Signature verified — body and headers intact', 'ok', 4100);
+    await addLog('[DKIM] Result: PASS', 'ok', 4300);
+    setCheck('dkim', true);
+  } else {
+    await addLog('[DKIM] ✘ Signature mismatch — body was modified after signing', 'fail', 4100);
+    await addLog('[DKIM] Hash mismatch: expected vs computed', 'fail', 4300);
+    await addLog('[DKIM] Result: FAIL', 'fail', 4500);
+    setCheck('dkim', false);
+  }
+
+  await addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'sep', 4700);
+
+  // --- DMARC CHECK ---
+  await addLog('[DMARC] Initiating DMARC policy check...', 'info', 4900);
+  await addLog('[DMARC] Querying DNS: _dmarc.' + domain, 'info', 5200);
+  await addLog('[DMARC] Policy found: v=DMARC1; p=reject; rua=mailto:dmarc@' + domain + '; pct=100', 'ok', 5500);
+
+  const headerMismatch = mismatch || (isAttack && fromAddr !== fromHeader.replace(/.*<|>/g,''));
+  if (headerMismatch) {
+    await addLog('[DMARC] ⚠ From header: ' + headerDomain + ' / Envelope domain: ' + domain, 'warn', 5800);
+    await addLog('[DMARC] Alignment check: FAILED (domain mismatch)', 'fail', 6100);
+  } else {
+    await addLog('[DMARC] From header domain: ' + headerDomain, 'info', 5800);
+    await addLog('[DMARC] Envelope domain: ' + domain, 'info', 6000);
+    await addLog('[DMARC] Alignment check: OK', 'ok', 6100);
+  }
+
+  let dmarcPass = spfPass && dkimPass && !headerMismatch;
+  if (!isAttack) dmarcPass = true;
+
+  if (dmarcPass) {
+    await addLog('[DMARC] SPF alignment: PASS | DKIM alignment: PASS', 'ok', 6400);
+    await addLog('[DMARC] Result: PASS — Policy satisfied', 'ok', 6600);
+    setCheck('dmarc', true);
+  } else {
+    await addLog('[DMARC] One or more checks failed', 'fail', 6400);
+    await addLog('[DMARC] Policy p=reject enforced', 'fail', 6600);
+    await addLog('[DMARC] Result: FAIL — Email will be REJECTED', 'fail', 6900);
+    setCheck('dmarc', false);
+  }
+
+  await addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'sep', 7100);
+
+  // ---- FINAL VERDICT ----
+  const overallPass = dmarcPass;
+  await addLog(overallPass
+    ? '✔ VERDICT: Email authenticated — Delivered to inbox'
+    : '✘ VERDICT: Authentication failed — Email REJECTED',
+    overallPass ? 'ok' : 'fail', 7300);
+
+  // Update stats
+  stats.total++;
+  if (isAttack) stats.spoofed++; else stats.legit++;
+  updateStats();
+
+  // Verdict box
+  setTimeout(() => {
+    const box = document.getElementById('verdict-box');
+    box.style.display = 'flex';
+    if (overallPass) {
+      box.className = 'verdict verdict-pass animate-in';
+      box.innerHTML = `<div class="verdict-icon">✅</div><div><div class="verdict-text">EMAIL AUTHENTICATED — DELIVERED TO INBOX</div><div class="verdict-sub">SPF: PASS · DKIM: PASS · DMARC: PASS</div></div>`;
+    } else {
+      box.className = 'verdict verdict-fail animate-in';
+      box.innerHTML = `<div class="verdict-icon">🚫</div><div><div class="verdict-text">SPOOFED EMAIL REJECTED</div><div class="verdict-sub">Authentication protocols successfully blocked this attack</div></div>`;
+    }
+    document.getElementById('overall-badge').textContent = overallPass ? 'PASS' : 'BLOCKED';
+    document.getElementById('overall-badge').className = 'pill-status ' + (overallPass ? 'pill-pass' : 'pill-fail');
+    document.getElementById('compose-status').textContent = 'DONE';
+    document.getElementById('headers-card').style.display = '';
+
+    // Header analysis
+    const haEl = document.getElementById('header-analysis');
+    haEl.innerHTML = `
+      <div class="log-line"><span class="log-${spfPass?'ok':'fail'}">${spfPass?'✔':'✘'} SPF: ${spfPass ? 'Authorized IP' : 'Unauthorized IP — FAIL'}</span></div>
+      <div class="log-line"><span class="log-${dkimPass?'ok':'fail'}">${dkimPass?'✔':'✘'} DKIM: ${dkimPass ? 'Signature valid' : 'Signature invalid — FAIL'}</span></div>
+      <div class="log-line"><span class="log-${dmarcPass?'ok':'fail'}">${dmarcPass?'✔':'✘'} DMARC: ${dmarcPass ? 'Policy satisfied' : 'Policy failed — REJECT'}</span></div>
+      <div class="log-line" style="margin-top:0.5rem;"><span class="log-${overallPass?'ok':'fail'}">Final: ${overallPass ? '✉ Delivered' : '🗑 Rejected'}</span></div>
+    `;
+  }, 7600);
+}
+
+function setCheck(proto, pass) {
+  const icons = { spf: '⬜', dkim: '⬜', dmarc: '⬜' };
+  document.getElementById(proto + '-icon').textContent = pass ? '✅' : '❌';
+  const el = document.getElementById(proto + '-result');
+  el.textContent = pass ? 'PASS' : 'FAIL';
+  el.className = 'pill-status ' + (pass ? 'pill-pass' : 'pill-fail');
+}
+
+function resetCheckboxes() {
+  ['spf','dkim','dmarc'].forEach(p => {
+    document.getElementById(p + '-icon').textContent = '⏳';
+    document.getElementById(p + '-result').textContent = '...';
+    document.getElementById(p + '-result').className = 'pill-status pill-neutral';
+  });
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-legit').textContent = stats.legit;
+  document.getElementById('stat-spoofed').textContent = stats.spoofed;
+  const rate = stats.total > 0 ? Math.round((stats.spoofed/stats.total)*100) : 0;
+  document.getElementById('stat-rate').textContent = rate + '%';
+}
+
+// ======= DNS BUILDERS =======
+function buildSPF() {
+  const domain = document.getElementById('spf-domain').value;
+  const ips = document.getElementById('spf-ips').value.split(',').map(i => 'ip4:' + i.trim()).join(' ');
+  const inc = document.getElementById('spf-include').value;
+  const pol = document.getElementById('spf-policy').value;
+  const record = `v=spf1 ${ips} include:${inc} ${pol}`;
+  document.getElementById('spf-output').style.display = '';
+  document.getElementById('spf-output-val').innerHTML =
+    formatDNSVal(record, domain, 'TXT');
+}
+
+function buildDKIM() {
+  const domain = document.getElementById('dkim-domain').value;
+  const sel = document.getElementById('dkim-selector').value;
+  const kt = document.getElementById('dkim-keytype').value;
+  const fakePubKey = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC5h8' + btoa(domain+sel).substr(0,24) + 'IDAQAB';
+  document.getElementById('dkim-output').style.display = '';
+  document.getElementById('dkim-dns-val').textContent = `${sel}._domainkey.${domain} IN TXT "v=DKIM1; k=${kt}; p=${fakePubKey}"`;
+  document.getElementById('dkim-priv-val').textContent = `DKIM_SELECTOR="${sel}"\nDKIM_DOMAIN="${domain}"\nDKIM_PRIVATE_KEY="/etc/dkim/${domain}.private"`;
+}
+
+function buildDMARC() {
+  const domain = document.getElementById('dmarc-domain').value;
+  const pol = document.getElementById('dmarc-policy').value;
+  const sp = document.getElementById('dmarc-sp').value;
+  const rua = document.getElementById('dmarc-rua').value;
+  const pct = document.getElementById('dmarc-pct').value;
+  const record = `v=DMARC1; p=${pol}; sp=${sp}; rua=mailto:${rua}; pct=${pct}; adkim=r; aspf=r`;
+  document.getElementById('dmarc-output').style.display = '';
+  document.getElementById('dmarc-output-val').textContent = `_dmarc.${domain} IN TXT "${record}"`;
+  const explains = {
+    none: '📊 Monitoring mode only. Emails will be delivered but reports sent to rua address. Ideal for initial deployment.',
+    quarantine: '⚠️ Failed emails moved to spam/junk folder. Provides protection while minimizing false positives.',
+    reject: '🚫 Failed emails are completely rejected. Maximum protection against spoofing. Recommended for mature deployments.'
+  };
+  document.getElementById('dmarc-explain').textContent = explains[pol];
+}
+
+function formatDNSVal(record) {
+  return '<span style="color:#e2e8f0;">' + record + '</span>';
+}
+</script>
+</body>
+</html>
